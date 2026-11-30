@@ -12,7 +12,7 @@ body[data-oe-width] .workspace-leaf-content[data-type="markdown"] .markdown-read
 }
 .oe-sidebar-nav .clickable-icon { --icon-size: 16px; -webkit-app-region: no-drag; }
 .oe-sidebar-nav [aria-pressed="true"] { background: var(--background-modifier-hover); color: var(--text-normal); }
-.workspace .mod-left-split.oe-sidebar-installed > .workspace-sidedock-vault-profile,
+.mod-left-split.oe-sidebar-installed { --vault-profile-display: none; }
 .oe-sidebar-nav + .workspace-tab-header-container :is([data-type="search"], [data-type="essentials-project-tree"]),
 .oe-sidebar-nav + .workspace-tab-header-container.oe-sidebar-tabs-hidden {
   display: none;

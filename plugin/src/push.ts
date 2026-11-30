@@ -1,4 +1,15 @@
 import { execFile } from 'node:child_process'
+
+type Environment = Record<string, string | undefined>
+
+// Use only the UTF-8 callback overload of Node's execFile API.
+const execute = execFile as (
+  file: string,
+  args: string[],
+  options: { cwd: string, windowsHide: boolean, encoding: 'utf8', env: Environment },
+  callback: (error: Error | null, stdout: string, stderr: string) => void,
+) => void
+
 function message(error: unknown) {
   const failure = error instanceof Error ? error : undefined
   if (failure && 'code' in failure && failure.code === 'ENOENT') return '找不到 Git，请确认已安装并在 PATH 中'
@@ -7,9 +18,10 @@ function message(error: unknown) {
 }
 
 export async function pushVault(cwd: string): Promise<string> {
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+  const { env: inherited } = process as { env: Environment }
+  const env = { ...inherited, GIT_TERMINAL_PROMPT: '0' }
   const git = (...args: string[]) => new Promise<string>((resolve, reject) => {
-    execFile('git', args, { cwd, windowsHide: true, encoding: 'utf8', env }, (error, stdout, stderr) => {
+    execute('git', args, { cwd, windowsHide: true, encoding: 'utf8', env }, (error, stdout, stderr) => {
       if (error) {
         error.message = stderr.trim() || stdout.trim() || error.message
         reject(error)
