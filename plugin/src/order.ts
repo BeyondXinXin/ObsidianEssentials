@@ -5,6 +5,11 @@ export interface TreeState {
 }
 
 const nameCollator = new Intl.Collator('zh-CN', { numeric: true })
+const hidden = ['css', 'index.md', 'push.bat', 'script', 'push.sh', 'decrypt_all.cmd']
+
+export function isProjectPath(path: string) {
+  return !hidden.some(prefix => path.startsWith(prefix)) && !/(?:\.mdb|_assets|_blocks)(?:\/|$)/.test(path)
+}
 
 export function sorted<T extends { name: string }>(children: readonly T[], names: readonly string[] = []): T[] {
   const ranks = new Map(names.map((name, index) => [name, index]))
@@ -12,6 +17,31 @@ export function sorted<T extends { name: string }>(children: readonly T[], names
   return [...children].sort((a, b) =>
     (ranks.get(a.name) ?? -1) - (ranks.get(b.name) ?? -1) ||
     nameCollator.compare(a.name, b.name))
+}
+
+interface ProjectItem { path: string; name: string }
+interface ProjectFolder<T extends ProjectItem = ProjectItem> { path: string; children: readonly T[] }
+
+export function projectChildren<T extends ProjectItem>(folder: ProjectFolder<T>, order: TreeState['order']) {
+  const names = Object.hasOwn(order, folder.path) ? order[folder.path] : []
+  return sorted(folder.children.filter(item => isProjectPath(item.path)), names)
+}
+
+export function syncOrder(state: TreeState, folders: readonly ProjectFolder[], full = false) {
+  const stale = full ? new Set(Object.keys(state.order)) : undefined
+  const updates: [string, string[]][] = []
+  for (const folder of folders) {
+    if (!isProjectPath(folder.path)) continue
+    stale?.delete(folder.path)
+    const names = projectChildren(folder, state.order).map(child => child.name)
+    const previous = Object.hasOwn(state.order, folder.path) ? state.order[folder.path] : undefined
+    if (previous?.length === names.length && names.every((name, i) => name === previous[i])) continue
+    updates.push([folder.path, names])
+  }
+  if (!updates.length && !stale?.size) return false
+  state.order = { ...state.order, ...Object.fromEntries(updates) }
+  for (const path of stale ?? []) delete state.order[path]
+  return true
 }
 
 export function reordered(names: string[], source: string, target: string, after: boolean): string[] {

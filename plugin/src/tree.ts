@@ -1,11 +1,9 @@
 import { ItemView, Menu, Notice, setIcon, TAbstractFile, TFile, TFolder, WorkspaceLeaf } from 'obsidian'
 import type Essentials from './main'
 import { ask } from './dialog'
-import { reordered, sorted } from './order'
+import { projectChildren, reordered } from './order'
 
 export const TREE = 'essentials-project-tree'
-const hidden = ['css', 'index.md', 'push.bat', 'script', 'push.sh', 'decrypt_all.cmd']
-const suffixes = ['.mdb', '_assets', '_blocks']
 const transfer = 'application/x-essentials-path'
 
 function childPath(folder: TFolder, name: string) {
@@ -52,9 +50,7 @@ export class ProjectTree extends ItemView {
   }
 
   children(folder: TFolder) {
-    const order = this.plugin.state.order
-    return sorted(folder.children.filter(item => !hidden.some(prefix => item.path.startsWith(prefix)) && !suffixes.some(ext => item.path.endsWith(ext))),
-      Object.hasOwn(order, folder.path) ? order[folder.path] : [])
+    return projectChildren(folder, this.plugin.state.order)
   }
 
   render() {

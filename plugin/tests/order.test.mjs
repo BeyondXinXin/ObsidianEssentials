@@ -1,7 +1,47 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { changePath, reordered, sorted } from '../src/order.ts'
+import { changePath, projectChildren, reordered, sorted, syncOrder } from '../src/order.ts'
 import { headingChanges } from '../src/headings.ts'
+
+function folder(path, ...names) {
+  return { path, children: names.map(name => ({ name, path: path === '/' ? name : path + '/' + name })) }
+}
+
+test('启动时按项目树的显示顺序补齐全部目录，再次启动无需写入', () => {
+  const state = {
+    order: { '/': ['B', 'gone', 'A'], A: ['手动2.md', '手动1.md'], gone: [], 'A/old_assets': ['x.md'] },
+    expanded: ['B'], colors: { A: 'blue' },
+  }
+  const folders = [
+    folder('/', 'A', 'B', 'index.md', '__proto__'), folder('__proto__'),
+    folder('A', '手动1.md', '新10.md', '手动2.md', '新2.md', 'old_assets'), folder('A/old_assets', 'x.md'),
+    folder('B', '未展开'), folder('B/未展开', '遗漏.md'),
+  ]
+  assert.equal(syncOrder(state, folders, true), true)
+  assert.deepEqual(state.order, {
+    '/': ['__proto__', 'B', 'A'], ['__proto__']: [], A: ['新2.md', '新10.md', '手动2.md', '手动1.md'],
+    B: ['未展开'], 'B/未展开': ['遗漏.md'],
+  })
+  assert.deepEqual(projectChildren(folders[2], state.order).map(child => child.name), state.order.A)
+  assert.equal(syncOrder(state, folders, true), false)
+  assert.deepEqual(state.expanded, ['B'])
+  assert.deepEqual(state.colors, { A: 'blue' })
+})
+
+test('新建、同级重命名、跨目录移动和删除都会更新排序', () => {
+  const state = { order: { '/': ['A', 'B'], A: ['2.md', '1.md'], B: ['z.md'] }, expanded: [], colors: {} }
+  syncOrder(state, [folder('A', '1.md', '2.md', 'new.md')])
+  assert.deepEqual(state.order.A, ['new.md', '2.md', '1.md'])
+  changePath(state, 'A/2.md', 'A/renamed.md', false)
+  syncOrder(state, [folder('A', 'new.md', '1.md', 'renamed.md')])
+  assert.deepEqual(state.order.A, ['new.md', 'renamed.md', '1.md'])
+  changePath(state, 'A/renamed.md', 'B/renamed.md', false)
+  syncOrder(state, [folder('B', 'z.md', 'renamed.md')])
+  assert.deepEqual(state.order.A, ['new.md', '1.md'])
+  assert.deepEqual(state.order.B, ['renamed.md', 'z.md'])
+  changePath(state, 'B/renamed.md', undefined, false)
+  assert.deepEqual(state.order.B, ['z.md'])
+})
 
 test('拖拽跨越目标，并在保存和重载后维持顺序', () => {
   const names = ['甲', '乙', '丙']

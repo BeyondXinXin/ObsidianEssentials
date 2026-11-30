@@ -1,6 +1,6 @@
-import { ButtonComponent, FileSystemAdapter, MarkdownView, Notice, Plugin, PluginSettingTab, TAbstractFile, TFolder } from 'obsidian'
+import { ButtonComponent, FileSystemAdapter, MarkdownView, Notice, Plugin, PluginSettingTab, TAbstractFile, TFolder, Vault } from 'obsidian'
 import { numberHeadings } from './headings'
-import { changePath, type TreeState } from './order'
+import { changePath, isProjectPath, syncOrder, type TreeState } from './order'
 import { ProjectTree, TREE } from './tree'
 import { Toolbar } from './toolbar'
 import { applyVaultProfile } from './vault-profile'
@@ -33,21 +33,33 @@ export default class Essentials extends Plugin {
     })
     workspace.onLayoutReady(() => {
       if (unloaded) return
+      if (syncOrder(this.state, vault.getAllFolders(true), true)) this.persist()
       installSidebar(this)
       const toolbar = new Toolbar(this.app, installPageWidth(this))
       this.register(() => toolbar.remove())
       this.registerEvent(workspace.on('layout-change', () => toolbar.refresh()))
       this.registerEvent(workspace.on('active-leaf-change', () => toolbar.refresh()))
       this.registerEvent(workspace.on('file-open', () => toolbar.refresh()))
-      this.registerEvent(vault.on('create', () => this.renderTrees()))
-      const pathChanged = (file: TAbstractFile, old: string, next?: string) => {
-        if (changePath(this.state, old, next, file instanceof TFolder)) this.persist()
-        this.renderTrees()
-      }
-      this.registerEvent(vault.on('delete', file => pathChanged(file, file.path)))
-      this.registerEvent(vault.on('rename', (file, old) => pathChanged(file, old, file.path)))
+      this.registerEvent(vault.on('create', file => this.syncProjectFile(file)))
+      this.registerEvent(vault.on('rename', (file, old) => this.syncProjectFile(file, old)))
+      this.registerEvent(vault.on('delete', file => {
+        if (changePath(this.state, file.path, undefined, file instanceof TFolder)) this.changed()
+      }))
       toolbar.refresh()
     })
+  }
+
+  private syncProjectFile(file: TAbstractFile, oldPath?: string) {
+    const visible = isProjectPath(file.path)
+    const moved = oldPath !== undefined && changePath(this.state, oldPath, visible ? file.path : undefined, file instanceof TFolder)
+    const folders: TFolder[] = []
+    if (visible && file.parent) folders.push(file.parent)
+    if (visible && file instanceof TFolder) {
+      Vault.recurseChildren(file, child => {
+        if (child instanceof TFolder) folders.push(child)
+      })
+    }
+    if (syncOrder(this.state, folders) || moved) this.changed()
   }
 
   async applyProfile() {
