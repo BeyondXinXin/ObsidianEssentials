@@ -1,0 +1,53 @@
+.oe-settings-actions {
+  display: grid; max-width: 8.75rem;
+}
+body[data-oe-width="700"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 700px; }
+body[data-oe-width="900"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 900px; }
+body[data-oe-width="full"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 100%; }
+body[data-oe-width] .workspace-leaf-content[data-type="markdown"] .markdown-source-view:not(.is-readable-line-width) .cm-sizer,
+body[data-oe-width] .workspace-leaf-content[data-type="markdown"] .markdown-reading-view > .markdown-preview-view:not(.is-readable-line-width) > .markdown-preview-sizer {
+  max-width: var(--file-line-width); margin-inline: auto;
+}
+.oe-sidebar-nav {
+  display: flex; align-items: center; flex: none; gap: 2px;
+  height: var(--header-height); padding-inline: 8px;
+  background: var(--tab-container-background); -webkit-app-region: drag;
+}
+.oe-sidebar-nav .clickable-icon { --icon-size: 16px; -webkit-app-region: no-drag; }
+.oe-sidebar-nav [aria-pressed="true"] { background: var(--background-modifier-hover); color: var(--text-normal); }
+.mod-left-split:has(.oe-sidebar-nav) > .workspace-sidedock-vault-profile { display: none !important; }
+.oe-sidebar-nav + .workspace-tab-header-container :is([data-type="search"], [data-type="essentials-project-tree"]),
+.oe-sidebar-nav + .workspace-tab-header-container:not(:has(.workspace-tab-header:not([data-type="search"], [data-type="essentials-project-tree"]))) {
+  display: none;
+}
+.oe-tree { padding: 6px 8px; overflow: auto; }
+.oe-tree .oe-row {
+  display: flex; align-items: center; gap: 7px; width: 100%; height: 29px;
+  padding: 0 6px; border: 0; box-shadow: none; background: transparent;
+  color: var(--nav-item-color); font: inherit; font-size: var(--nav-item-size);
+  justify-content: flex-start; text-align: start; cursor: default;
+}
+.oe-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oe-tree .oe-row:hover { background: var(--nav-item-background-hover); }
+.oe-tree .oe-row.is-active { background: var(--nav-item-background-active); color: var(--nav-item-color-active); }
+.oe-icon { display: flex; color: var(--text-muted); }
+.oe-icon svg { width: 15px; height: 15px; }
+.oe-children { margin-inline-start: 12px; border-inline-start: 1px solid var(--background-modifier-border); padding-inline-start: 3px; }
+.oe-tree [data-drop="before"] { box-shadow: inset 0 2px var(--interactive-accent); }
+.oe-tree [data-drop="after"] { box-shadow: inset 0 -2px var(--interactive-accent); }
+.oe-tree [data-drop="inside"] { outline: 1px solid var(--interactive-accent); outline-offset: -1px; }
+.oe-toolbar {
+  position: absolute; z-index: 5; left: 50%; bottom: 4.25em; transform: translateX(-50%);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 95%;
+  padding: 3px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m);
+  background: var(--background-secondary); box-shadow: var(--shadow-s);
+}
+.oe-toolbar .clickable-icon { --icon-size: 18px; padding: 5px; }
+.oe-divider { height: 16px; margin: 0 2px; border-inline-start: 1px solid var(--background-modifier-border); }
+.workspace-tab-header-container .workspace-tab-header-tab-list,
+.status-bar .status-bar-item.plugin-editor-status { display: none !important; }
+.status-bar:not(:has(> :not(:empty, [hidden], .is-hidden, [style*="display: none"], .plugin-editor-status, .plugin-cmenu-plugin, .plugin-obsidian-git, .plugin-editor-width-slider, .plugin-editing-toolbar))) {
+  display: none;
+}
+.side-dock-ribbon-action:is([aria-label="查看关系图谱"], [aria-label="插入模板"], [aria-label="Open Git source control"]),
+.status-bar-item:is(.plugin-cmenu-plugin, .plugin-obsidian-git, .plugin-editor-width-slider, .plugin-editing-toolbar) { display: none !important; }

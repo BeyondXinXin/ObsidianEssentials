@@ -1,0 +1,21 @@
+{
+  "showInlineTitle": false,
+  "promptDelete": false,
+  "userIgnoreFilters": [
+    "stylesheets/",
+    "assets/"
+  ],
+  "showUnsupportedFiles": false,
+  "useMarkdownLinks": true,
+  "newLinkFormat": "absolute",
+  "readableLineLength": true,
+  "strictLineBreaks": true,
+  "propertiesInDocument": "source",
+  "foldHeading": true,
+  "spellcheck": false,
+  "autoPairBrackets": false,
+  "autoPairMarkdown": true,
+  "smartIndentList": false,
+  "autoConvertHtml": false,
+  "showLineNumber": false
+}

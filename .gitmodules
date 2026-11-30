@@ -1,0 +1,15 @@
+[submodule "reference/cmdr"]
+	path = reference/cmdr
+	url = https://github.com/jsmorabito/obsidian-commander.git
+[submodule "reference/editing-toolbar"]
+	path = reference/editing-toolbar
+	url = https://github.com/PKM-er/obsidian-editing-toolbar.git
+[submodule "reference/editor-width-slider"]
+	path = reference/editor-width-slider
+	url = https://github.com/MugishoMp/obsidian-editor-width-slider.git
+[submodule "reference/make-md"]
+	path = reference/make-md
+	url = https://github.com/Make-md/makemd.git
+[submodule "reference/number-headings-obsidian"]
+	path = reference/number-headings-obsidian
+	url = https://github.com/onlyafly/number-headings-obsidian.git

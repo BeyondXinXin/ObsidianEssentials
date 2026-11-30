@@ -1,0 +1,9 @@
+{
+  "id": "mynote-essentials",
+  "name": "MyNote Essentials",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Drag files and folders into a custom order, edit notes with a toolbar, apply the MyNote preset, and push vault changes with Git.",
+  "author": "BeyondXinXin",
+  "isDesktopOnly": true
+}

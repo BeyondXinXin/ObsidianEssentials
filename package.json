@@ -1,0 +1,10 @@
+{
+  "name": "mynote-essentials-workspace",
+  "private": true,
+  "license": "0BSD",
+  "workspaces": ["plugin"],
+  "scripts": {
+    "build": "npm run build --workspace plugin",
+    "test": "npm test --workspace plugin"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+/main.js
+/styles.css
+plugin/dist/
+npm-debug.log*
+__pycache__/
+*.pyc
+/.obsidian/
