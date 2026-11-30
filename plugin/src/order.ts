@@ -12,6 +12,7 @@ export function isProjectPath(path: string) {
 }
 
 export function sorted<T extends { name: string }>(children: readonly T[], names: readonly string[] = []): T[] {
+  if (!names.length) return [...children].sort((a, b) => nameCollator.compare(a.name, b.name))
   const ranks = new Map(names.map((name, index) => [name, index]))
   // make.md assigns -1 to entries that have not been ranked yet.
   return [...children].sort((a, b) =>
@@ -24,7 +25,23 @@ interface ProjectFolder<T extends ProjectItem = ProjectItem> { path: string; chi
 
 export function projectChildren<T extends ProjectItem>(folder: ProjectFolder<T>, order: TreeState['order']) {
   const names = Object.hasOwn(order, folder.path) ? order[folder.path] : []
-  return sorted(folder.children.filter(item => isProjectPath(item.path)), names)
+  if (!names.length) return sorted(folder.children.filter(item => isProjectPath(item.path)))
+
+  const remaining = new Map<string, T>()
+  for (const item of folder.children) {
+    if (isProjectPath(item.path)) remaining.set(item.name, item)
+  }
+  const ranked: T[] = []
+  // Read from the end so the last occurrence wins in older order lists.
+  for (let i = names.length - 1; i >= 0; i--) {
+    const item = remaining.get(names[i])
+    if (!item) continue
+    ranked.push(item)
+    remaining.delete(names[i])
+  }
+  const result = [...remaining.values()].sort((a, b) => nameCollator.compare(a.name, b.name))
+  for (let i = ranked.length - 1; i >= 0; i--) result.push(ranked[i])
+  return result
 }
 
 export function syncOrder(state: TreeState, folders: readonly ProjectFolder[], full = false) {

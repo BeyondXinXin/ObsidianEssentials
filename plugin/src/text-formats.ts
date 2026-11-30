@@ -49,7 +49,7 @@ export class TextFormats {
     const protectedParts = /(!?\[[^\]]*\]\([^\n)]*\)|https?:\/\/[^\s)]+|`[^`\n]+`|\$[^$\n]+\$)/g
     const result = text.split(protectedParts).map((part, index) => {
       if (index % 2) return part
-      if (chinese) return part.replace(/[,. ;:?!()]/g, (c, i) => {
+      if (chinese) return part.replace(/[,. ;:?!()]/g, (c: string, i: number) => {
         if (c === ' ' || (c === '.' && /\d/.test(part[i + 1] ?? ''))) return c
         return wide[ascii.indexOf(c)]
       }).replace(/"([^"]*)"/g, '“$1”').replace(/([\u3400-\u9fff])([a-z\d])/gi, '$1 $2').replace(/([a-z\d])([\u3400-\u9fff])/gi, '$1 $2')
@@ -77,7 +77,7 @@ export class TextFormats {
       const level = indents.indexOf(item[1].replace(/\t/g, '    ').length)
       if (level < row.length && !(indents.length === 2 && level === 1)) {
         rows.push(row)
-        row = Array(level).fill('')
+        row = Array<string>(level).fill('')
       }
       const value = item[2].trim().replace(/\|/g, '\\|')
       row[level] = row[level] ? row[level] + '<br>' + value : value

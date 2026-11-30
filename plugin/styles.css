@@ -1,6 +1,3 @@
-.oe-settings-actions {
-  display: grid; max-width: 8.75rem;
-}
 body[data-oe-width="700"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 700px; }
 body[data-oe-width="900"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 900px; }
 body[data-oe-width="full"] .workspace-leaf-content[data-type="markdown"] { --file-line-width: 100%; }
@@ -15,9 +12,9 @@ body[data-oe-width] .workspace-leaf-content[data-type="markdown"] .markdown-read
 }
 .oe-sidebar-nav .clickable-icon { --icon-size: 16px; -webkit-app-region: no-drag; }
 .oe-sidebar-nav [aria-pressed="true"] { background: var(--background-modifier-hover); color: var(--text-normal); }
-.mod-left-split:has(.oe-sidebar-nav) > .workspace-sidedock-vault-profile { display: none !important; }
+.workspace .mod-left-split.oe-sidebar-installed > .workspace-sidedock-vault-profile,
 .oe-sidebar-nav + .workspace-tab-header-container :is([data-type="search"], [data-type="essentials-project-tree"]),
-.oe-sidebar-nav + .workspace-tab-header-container:not(:has(.workspace-tab-header:not([data-type="search"], [data-type="essentials-project-tree"]))) {
+.oe-sidebar-nav + .workspace-tab-header-container.oe-sidebar-tabs-hidden {
   display: none;
 }
 .oe-tree { padding: 6px 8px; overflow: auto; }
@@ -44,10 +41,7 @@ body[data-oe-width] .workspace-leaf-content[data-type="markdown"] .markdown-read
 }
 .oe-toolbar .clickable-icon { --icon-size: 18px; padding: 5px; }
 .oe-divider { height: 16px; margin: 0 2px; border-inline-start: 1px solid var(--background-modifier-border); }
-.workspace-tab-header-container .workspace-tab-header-tab-list,
-.status-bar .status-bar-item.plugin-editor-status { display: none !important; }
-.status-bar:not(:has(> :not(:empty, [hidden], .is-hidden, [style*="display: none"], .plugin-editor-status, .plugin-cmenu-plugin, .plugin-obsidian-git, .plugin-editor-width-slider, .plugin-editing-toolbar))) {
-  display: none;
-}
-.side-dock-ribbon-action:is([aria-label="查看关系图谱"], [aria-label="插入模板"], [aria-label="Open Git source control"]),
-.status-bar-item:is(.plugin-cmenu-plugin, .plugin-obsidian-git, .plugin-editor-width-slider, .plugin-editing-toolbar) { display: none !important; }
+.workspace .workspace-tab-header-container .workspace-tab-header-tab-list,
+.workspace .side-dock-ribbon-action:is([aria-label="查看关系图谱"], [aria-label="插入模板"], [aria-label="Open Git source control"]),
+.status-bar.oe-status-empty,
+.status-bar .status-bar-item:is(.plugin-editor-status, .plugin-cmenu-plugin, .plugin-obsidian-git, .plugin-editor-width-slider, .plugin-editing-toolbar) { display: none; }

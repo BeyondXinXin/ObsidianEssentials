@@ -28,6 +28,12 @@ test('启动时按项目树的显示顺序补齐全部目录，再次启动无�
   assert.deepEqual(state.colors, { A: 'blue' })
 })
 
+test('已保存的顺序包含重复或过期条目时，只对新增项目按名称排序', () => {
+  const root = folder('/', 'c.md', 'b.md', '2.md', '10.md', 'a.md', 'index.md', 'd.md')
+  const order = { '/': ['b.md', 'a.md', 'gone.md', 'b.md', 'd.md'] }
+  assert.deepEqual(projectChildren(root, order).map(item => item.name), ['2.md', '10.md', 'c.md', 'a.md', 'b.md', 'd.md'])
+})
+
 test('新建、同级重命名、跨目录移动和删除都会更新排序', () => {
   const state = { order: { '/': ['A', 'B'], A: ['2.md', '1.md'], B: ['z.md'] }, expanded: [], colors: {} }
   syncOrder(state, [folder('A', '1.md', '2.md', 'new.md')])

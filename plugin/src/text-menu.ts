@@ -1,14 +1,20 @@
-import { App, Editor, MarkdownView, Menu, Notice } from 'obsidian'
+import { App, MarkdownView, Menu, Notice } from 'obsidian'
 import { ask } from './dialog'
 import { TextFormats } from './text-formats'
 
 export function textMenu(app: App, view: MarkdownView, event: MouseEvent) {
   const editor = view.editor
   const menu = new Menu()
+  async function run(action: () => void | Promise<void>) {
+    try {
+      editor.focus()
+      await action()
+    } catch (error) {
+      new Notice(String(error))
+    }
+  }
   function item(title: string, action: () => void | Promise<void>) {
-    menu.addItem(entry => entry.setTitle(title).onClick(async () => {
-      try { editor.focus(); await action() } catch (error) { new Notice(String(error)) }
-    }))
+    menu.addItem(entry => entry.setTitle(title).onClick(() => { void run(action) }))
   }
   function transform(fn: (text: string) => string, whole = false) {
     const selection = editor.getSelection()
@@ -31,7 +37,7 @@ export function textMenu(app: App, view: MarkdownView, event: MouseEvent) {
   item('复制纯文本', async () => {
     const selected = editor.getSelection()
     if (!selected) return void new Notice('请先选择文本')
-    const plain = selected.replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias ?? target)
+    const plain = selected.replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target: string, alias: string | undefined) => alias ?? target)
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?)/gm, '')
       .replace(/(\*\*|__|~~|==|\*|_|`)([^\n]+?)\1/g, '$2').replace(/<\/?[a-z][^>]*>/gi, '')
     await navigator.clipboard.writeText(plain)

@@ -76,8 +76,12 @@ export async function applyVaultProfile(host: App, previousHash?: string): Promi
     if (!await adapter.exists(path)) await adapter.mkdir(path)
   }
   const hasManifest = await adapter.exists(manifestPath)
-  if (hasManifest && JSON.parse(await adapter.read(manifestPath)).name !== manifest.name)
-    throw Error('主题目录中有其他主题：' + folder)
+  if (hasManifest) {
+    const existing: unknown = JSON.parse(await adapter.read(manifestPath))
+    if (!existing || typeof existing !== 'object' || !('name' in existing) || existing.name !== manifest.name) {
+      throw Error('主题目录中有其他主题：' + folder)
+    }
+  }
   const current = await adapter.exists(cssPath) ? await adapter.read(cssPath) : null
   // Refresh shipped CSS on upgrade only if the user has kept the bundled copy.
   if (current === null || (previousHash && await hash(current) === previousHash)) {
@@ -88,7 +92,7 @@ export async function applyVaultProfile(host: App, previousHash?: string): Promi
   appearance.setTheme(manifest.name)
   await appearance.loadTheme()
 
-  const activeLeaf = app.workspace.activeLeaf
+  const mainLeaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)
   for (const [id, enabled] of Object.entries(coreProfile)) {
     const entry = core.plugins[id]
     if (!entry || entry.enabled === enabled) continue
@@ -109,7 +113,7 @@ export async function applyVaultProfile(host: App, previousHash?: string): Promi
   }
   await arrangeSidebar(app.workspace, 'left', ['search', TREE], 295)
   await arrangeSidebar(app.workspace, 'right', ['outline'], 254)
-  if (activeLeaf?.getRoot() === app.workspace.rootSplit) app.workspace.setActiveLeaf(activeLeaf, { focus: false })
+  if (mainLeaf?.getRoot() === app.workspace.rootSplit) app.workspace.setActiveLeaf(mainLeaf, { focus: false })
   app.workspace.requestSaveLayout()
   return BUNDLED_THEME_HASH
 }

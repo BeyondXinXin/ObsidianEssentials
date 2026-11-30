@@ -13,6 +13,8 @@ function childPath(folder: TFolder, name: string) {
 
 export class ProjectTree extends ItemView {
   private list!: HTMLElement
+  private rows = new Map<string, HTMLElement>()
+  private highlighted?: HTMLElement
   constructor(leaf: WorkspaceLeaf, readonly plugin: Essentials) { super(leaf) }
   getViewType() { return TREE }
   getDisplayText() { return '项目' }
@@ -29,9 +31,12 @@ export class ProjectTree extends ItemView {
   }
 
   private highlightActiveFile() {
-    this.list.querySelector('.oe-row.is-active')?.removeClass('is-active')
     const file = this.app.workspace.getActiveFile()
-    if (file) this.list.querySelector(`[data-path="${CSS.escape(file.path)}"]`)?.addClass('is-active')
+    const row = file ? this.rows.get(file.path) : undefined
+    if (this.highlighted === row) return
+    this.highlighted?.removeClass('is-active')
+    this.highlighted = row
+    row?.addClass('is-active')
   }
 
   create(folder: TFolder, directory: boolean) {
@@ -59,11 +64,13 @@ export class ProjectTree extends ItemView {
     const focusPath = active instanceof HTMLElement && this.contentEl.contains(active) ? active.dataset.path : undefined
     const expandedFolders = new Set(this.plugin.state.expanded)
     const list = this.list.cloneNode(false) as HTMLElement
+    const rows = new Map<string, HTMLElement>()
     const renderFolder = (folder: TFolder, container: HTMLElement) => {
       for (const item of this.children(folder)) {
         const isFolder = item instanceof TFolder
         const expanded = isFolder && expandedFolders.has(item.path)
         const row = container.createEl('button', { cls: 'oe-row', attr: { 'data-path': item.path, draggable: 'true' } })
+        rows.set(item.path, row)
         if (isFolder) row.setAttribute('aria-expanded', String(expanded))
         const icon = row.createSpan({ cls: 'oe-icon' })
         setIcon(icon, isFolder ? (expanded ? 'folder-open' : 'folder') : 'file-text')
@@ -102,8 +109,9 @@ export class ProjectTree extends ItemView {
     renderFolder(this.app.vault.getRoot(), list)
     this.list.replaceWith(list)
     this.list = list
+    this.rows = rows
     this.highlightActiveFile()
-    if (focusPath) this.contentEl.querySelector<HTMLElement>('[data-path="' + CSS.escape(focusPath) + '"]')?.focus({ preventScroll: true })
+    if (focusPath) rows.get(focusPath)?.focus({ preventScroll: true })
   }
 
   async drop(source: TAbstractFile, target: TAbstractFile, placement: string) {
