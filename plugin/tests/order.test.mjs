@@ -2,10 +2,36 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { changePath, projectChildren, reordered, sorted, syncOrder } from '../src/order.ts'
 import { headingChanges } from '../src/headings.ts'
+import { readOrder, writeOrder } from '../src/order-file.ts'
 
 function folder(path, ...names) {
   return { path, children: names.map(name => ({ name, path: path === '/' ? name : path + '/' + name })) }
 }
+
+test('读写根目录的 mynote-order.json，损坏的文件保留原样', async () => {
+  const files = new Map()
+  const adapter = {
+    exists: async path => files.has(path),
+    read: async path => files.get(path),
+    write: async (path, text) => files.set(path, text),
+  }
+  assert.equal(await readOrder(adapter), null)
+  const order = { '/': ['乙.md', '甲.md'] }
+  await writeOrder(adapter, order)
+  assert.deepEqual(JSON.parse(files.get('mynote-order.json')), order)
+  assert.deepEqual(await readOrder(adapter), order)
+  files.set('mynote-order.json', '{"broken":true}')
+  await assert.rejects(readOrder(adapter), /无法读取/)
+  assert.equal(files.get('mynote-order.json'), '{"broken":true}')
+})
+
+test('下载后文件分批进入索引时保留远端顺序', () => {
+  const state = { order: { '/': ['b.md', 'c.md', 'a.md'] }, expanded: [], colors: {} }
+  const root = folder('/', 'a.md', 'b.md', 'mynote-order.json')
+  assert.equal(syncOrder(state, [root]), false)
+  root.children.push({ name: 'c.md', path: 'c.md' })
+  assert.deepEqual(projectChildren(root, state.order).map(item => item.name), ['b.md', 'c.md', 'a.md'])
+})
 
 test('启动时按项目树的显示顺序补齐全部目录，再次启动无需写入', () => {
   const state = {

@@ -19,10 +19,6 @@ export function installSidebar(plugin: Essentials) {
   const projects = button('项目', 'folder-tree', () => { void workspace.ensureSideLeaf(TREE, 'left', { active: true }) })
   const search = button('搜索', 'search', () => command('global-search:open', '搜索'))
   button('管理仓库', 'vault', () => command('app:open-vault', '管理仓库'))
-  const push = button('无脑推送', 'cloud-upload', () => {
-    push.disabled = true
-    void plugin.push().finally(() => { push.disabled = false })
-  })
   button('设置', 'settings', () => command('app:open-settings', '设置'))
 
   let dock: HTMLElement | null = null

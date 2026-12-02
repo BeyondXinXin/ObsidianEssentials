@@ -115,6 +115,7 @@ export class ProjectTree extends ItemView {
   }
 
   async drop(source: TAbstractFile, target: TAbstractFile, placement: string) {
+    if (this.plugin.syncing === 'download') throw Error('请在下载完成后调整排序')
     const inside = placement === 'inside' && target instanceof TFolder
     const parent = inside ? target : target.parent
     if (!parent || source === target || parent.path === source.path || parent.path.startsWith(source.path + '/')) return
@@ -128,7 +129,7 @@ export class ProjectTree extends ItemView {
       reordered(names, source.name, target.name, placement === 'after')
     this.plugin.state.order = { ...this.plugin.state.order, [parent.path]: order }
     if (inside && !this.plugin.state.expanded.includes(parent.path)) this.plugin.state.expanded.push(parent.path)
-    this.plugin.changed()
+    this.plugin.changed(true)
   }
 
   context(event: MouseEvent, item?: TAbstractFile) {

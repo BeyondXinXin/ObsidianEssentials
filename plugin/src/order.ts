@@ -1,3 +1,5 @@
+import { orderFile } from './order-file.ts'
+
 export interface TreeState {
   order: Record<string, string[]>
   expanded: string[]
@@ -8,7 +10,7 @@ const nameCollator = new Intl.Collator('zh-CN', { numeric: true })
 const hidden = ['css', 'index.md', 'push.bat', 'script', 'push.sh', 'decrypt_all.cmd']
 
 export function isProjectPath(path: string) {
-  return !hidden.some(prefix => path.startsWith(prefix)) && !/(?:\.mdb|_assets|_blocks)(?:\/|$)/.test(path)
+  return path !== orderFile && !path.startsWith('.') && !hidden.some(prefix => path.startsWith(prefix)) && !/(?:\.mdb|_assets|_blocks)(?:\/|$)/.test(path)
 }
 
 export function sorted<T extends { name: string }>(children: readonly T[], names: readonly string[] = []): T[] {
@@ -50,8 +52,14 @@ export function syncOrder(state: TreeState, folders: readonly ProjectFolder[], f
   for (const folder of folders) {
     if (!isProjectPath(folder.path)) continue
     stale?.delete(folder.path)
-    const names = projectChildren(folder, state.order).map(child => child.name)
     const previous = Object.hasOwn(state.order, folder.path) ? state.order[folder.path] : undefined
+    // File watcher events for a checkout can arrive one by one. A later create
+    // may already have a rank in the downloaded order.
+    let names = projectChildren(folder, state.order).map(child => child.name)
+    if (!full && previous) {
+      const ranked = new Set(previous)
+      names = [...names.filter(name => !ranked.has(name)), ...previous]
+    }
     if (previous?.length === names.length && names.every((name, i) => name === previous[i])) continue
     updates.push([folder.path, names])
   }

@@ -4,36 +4,43 @@ import { changePath, isProjectPath, syncOrder, type TreeState } from './order'
 import { ProjectTree, TREE } from './tree'
 import { Toolbar } from './toolbar'
 import { applyVaultProfile } from './vault-profile'
-import { pushVault } from './push'
+import { downloadVault, uploadVault } from './sync'
+import { readOrder, strings, writeOrder } from './order-file'
 import { installSidebar } from './sidebar'
 import { installPageWidth, type PageWidth } from './page-width'
 import { latestReleaseApi, updateAvailable } from './release'
 
 type State = TreeState & { width: PageWidth, appliedThemeHash?: string }
+type Direction = 'download' | 'upload'
 
 export default class Essentials extends Plugin {
   state: State = { order: {}, expanded: [], colors: {}, width: 700 }
   private saving = Promise.resolve()
   private saveQueued = false
   private renderFrame: number | null = null
-  private pushing = false
+  private hasOrderFile = false
+  private orderDirty = false
+  private deferOrderWrites = false
+  syncing: Direction | null = null
   applyingProfile = false
 
   async onload() {
     const stored: unknown = await this.loadData()
-    if (stored && typeof stored === 'object') {
-      const { order, expanded, colors, width, appliedThemeHash } = stored as Partial<Record<keyof State, unknown>>
-      const strings = (value: unknown): value is string[] =>
-        Array.isArray(value) && (value as unknown[]).every(item => typeof item === 'string')
-      if (order && typeof order === 'object' && !Array.isArray(order)) {
-        this.state.order = Object.fromEntries(Object.entries(order as Record<string, unknown>).filter((entry): entry is [string, string[]] => strings(entry[1])))
-      }
-      if (strings(expanded)) this.state.expanded = expanded
-      if (colors && typeof colors === 'object' && !Array.isArray(colors)) {
-        this.state.colors = Object.fromEntries(Object.entries(colors as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
-      }
-      if (width === 900 || width === 'full') this.state.width = width
-      if (typeof appliedThemeHash === 'string') this.state.appliedThemeHash = appliedThemeHash
+    const local = stored && typeof stored === 'object' ? stored as Partial<Record<Exclude<keyof State, 'order'>, unknown>> : {}
+    const { expanded, colors, width, appliedThemeHash } = local
+    if (strings(expanded)) this.state.expanded = expanded
+    if (colors && typeof colors === 'object' && !Array.isArray(colors)) {
+      this.state.colors = Object.fromEntries(Object.entries(colors as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+    }
+    if (width === 900 || width === 'full') this.state.width = width
+    if (typeof appliedThemeHash === 'string') this.state.appliedThemeHash = appliedThemeHash
+    try {
+      const shared = await readOrder(this.app.vault.adapter)
+      this.hasOrderFile = shared !== null
+      this.state.order = shared ?? {}
+    } catch (error) {
+      new Notice('无法加载项目排序：' + String(error), 10000)
+      throw error
     }
     this.addSettingTab(new EssentialsSettings(this))
     this.registerView(TREE, leaf => new ProjectTree(leaf, this))
@@ -50,7 +57,7 @@ export default class Essentials extends Plugin {
     })
     workspace.onLayoutReady(() => {
       if (unloaded) return
-      if (syncOrder(this.state, vault.getAllFolders(true), true)) this.persist()
+      if (syncOrder(this.state, vault.getAllFolders(true), true) && this.hasOrderFile) this.persist(true)
       installSidebar(this)
       const toolbar = new Toolbar(this.app, installPageWidth(this))
       this.register(() => toolbar.remove())
@@ -68,7 +75,7 @@ export default class Essentials extends Plugin {
       this.registerEvent(vault.on('create', file => this.syncProjectFile(file)))
       this.registerEvent(vault.on('rename', (file, old) => this.syncProjectFile(file, old)))
       this.registerEvent(vault.on('delete', file => {
-        if (changePath(this.state, file.path, undefined, file instanceof TFolder)) this.changed()
+        if (changePath(this.state, file.path, undefined, file instanceof TFolder)) this.changed(true)
       }))
       toolbar.refresh()
     })
@@ -84,7 +91,7 @@ export default class Essentials extends Plugin {
         if (child instanceof TFolder) folders.push(child)
       })
     }
-    if (syncOrder(this.state, folders) || moved) this.changed()
+    if (syncOrder(this.state, folders) || moved) this.changed(true)
   }
 
   async applyProfile() {
@@ -101,23 +108,44 @@ export default class Essentials extends Plugin {
     }
   }
 
-  async push() {
-    if (this.pushing) return void new Notice('正在推送此笔记库')
+  async sync(direction: Direction) {
+    if (this.syncing) return
     const adapter = this.app.vault.adapter
-    if (!(adapter instanceof FileSystemAdapter)) return void new Notice('推送需要本地笔记库')
-    this.pushing = true
-    const progress = new Notice('正在提交并推送…', 0)
+    if (!(adapter instanceof FileSystemAdapter)) return void new Notice('同步需要本地笔记库')
+    this.syncing = direction
+    const progress = new Notice(direction === 'download' ? '正在下载…' : '正在上传…', 0)
     try {
       for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
         if (leaf.view instanceof MarkdownView && leaf.view.file) await leaf.view.save()
       }
-      await this.saving
-      new Notice(await pushVault(adapter.getBasePath()))
+      if (direction === 'upload' && !this.hasOrderFile) this.changed(true)
+      // Flush pending edits, including saves queued while a previous write was running.
+      this.persist()
+      let pending
+      do {
+        pending = this.saving
+        await pending
+      } while (pending !== this.saving)
+      if (direction === 'upload') {
+        new Notice(await uploadVault(adapter.getBasePath()))
+      } else {
+        this.deferOrderWrites = true
+        const result = await downloadVault(adapter.getBasePath())
+        if (result.order !== undefined) {
+          this.state.order = result.order ?? {}
+          this.hasOrderFile = result.order !== null
+          this.orderDirty = false
+          this.renderTrees()
+        }
+        new Notice(result.message)
+      }
     } catch (error) {
       new Notice(error instanceof Error ? error.message : String(error), 10000)
     } finally {
       progress.hide()
-      this.pushing = false
+      this.deferOrderWrites = false
+      if (this.orderDirty && this.hasOrderFile) this.persist()
+      this.syncing = null
     }
   }
 
@@ -132,20 +160,31 @@ export default class Essentials extends Plugin {
     })
   }
 
-  changed() {
+  changed(orderChanged = false) {
+    if (orderChanged) this.hasOrderFile = true
     this.renderTrees()
-    this.persist()
+    this.persist(orderChanged)
   }
 
-  persist() {
+  private saveSettings() {
+    const { order, ...local } = this.state
+    return this.saveData(structuredClone(local))
+  }
+
+  persist(orderChanged = false) {
+    this.orderDirty ||= orderChanged
     if (this.saveQueued) return
     this.saveQueued = true
-    this.saving = this.saving.then(() => {
+    this.saving = this.saving.catch(() => {}).then(async () => {
       this.saveQueued = false
-      return this.saveData(structuredClone(this.state))
-    }).catch(error => {
-      new Notice('无法保存插件设置：' + String(error))
+      if (this.orderDirty && !this.deferOrderWrites) {
+        this.orderDirty = false
+        try { await writeOrder(this.app.vault.adapter, this.state.order) }
+        catch (error) { this.orderDirty = true; throw error }
+      }
+      await this.saveSettings()
     })
+    void this.saving.catch(error => new Notice('保存失败：' + String(error)))
   }
 }
 
@@ -178,9 +217,26 @@ class EssentialsSettings extends PluginSettingTab {
         },
       },
       {
+        name: '同步',
+        aliases: ['下载', '上传', 'Git'],
+        render: setting => {
+          for (const direction of ['download', 'upload'] as const) {
+            const label = direction === 'download' ? '下载' : '上传'
+            setting.addButton(button => button
+              .setButtonText(this.plugin.syncing === direction ? label + '中…' : label)
+              .setDisabled(this.plugin.syncing !== null)
+              .onClick(() => {
+                const syncing = this.plugin.sync(direction)
+                this.update()
+                void syncing.finally(() => this.update())
+              }))
+          }
+        },
+      },
+      {
         name: 'MyNote 预设',
         aliases: ['应用我的配置'],
-        desc: '应用主题和布局，并关闭同步、文件恢复和删除确认。',
+        desc: '应用主题和布局，并关闭 Obsidian Sync、文件恢复和删除确认。',
         render: setting => {
           setting.addButton(button => button
             .setButtonText(this.plugin.applyingProfile ? '正在应用…' : '应用')

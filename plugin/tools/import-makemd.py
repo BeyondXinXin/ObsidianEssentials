@@ -1,4 +1,4 @@
-"""Read a vault's make.md metadata. Write a new Essentials data.json only on request."""
+"""Read a vault's make.md metadata and optionally export order and local settings."""
 import argparse
 import json
 import os
@@ -51,18 +51,20 @@ def convert(vault):
                 names[child.name] = None
             if names:
                 orders[key] = list(names)
-    state = dict(order=orders, expanded=expanded, colors=colors, width=700)
+    settings = dict(expanded=expanded, colors=colors, width=700)
     print(f"{databases} databases, {len(orders)} ordered folders, {sum(map(len, orders.values()))} entries, {stale} stale or indirect rows skipped.")
-    return state
+    return orders, settings
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("vault", type=Path)
-    parser.add_argument("--output", type=Path, help="New data.json file (default: dry run)")
+    parser.add_argument("--output", type=Path, help="New mynote-order.json file (default: dry run)")
+    parser.add_argument("--settings-output", type=Path, help="New plugin data.json for local preferences")
     args = parser.parse_args()
-    state = convert(args.vault.resolve())
-    if args.output:
-        with args.output.open("x", encoding="utf-8") as output:
-            json.dump(state, output, ensure_ascii=False, indent=2)
-            output.write("\n")
+    order, settings = convert(args.vault.resolve())
+    for path, data in [(args.output, order), (args.settings_output, settings)]:
+        if path:
+            with path.open("x", encoding="utf-8") as output:
+                json.dump(data, output, ensure_ascii=False, indent=2)
+                output.write("\n")
