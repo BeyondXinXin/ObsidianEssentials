@@ -6,4 +6,4 @@ In the plugin settings, **同步 → 下载** downloads from the current branch'
 
 The vault keeps its shared project order in `mynote-order.json` at the vault root. Folder expansion, colors, page width, and theme preferences stay in the local plugin settings.
 
-Upload adds `/.obsidian/` to the vault's `.gitignore`. If Git already tracks this directory, run `git rm -r --cached -- .obsidian` in the vault root and upload again. This keeps the files on the current device. On other devices that tracked the directory, back up their local settings before pulling the removal commit with Git.
+Upload adds `/.obsidian/` to the vault's `.gitignore` and automatically stops tracking its files in the same commit as your notes. The files stay on the current device. On other devices that tracked the directory, back up their local settings before pulling the removal commit with Git.

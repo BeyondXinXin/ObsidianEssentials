@@ -82,9 +82,8 @@ export async function uploadVault(cwd: string): Promise<string> {
   try {
     await checkVault(git)
     await ensureIgnore(cwd, git)
-    if (await git('ls-files', '--', '.obsidian')) {
-      throw Error('Git 仍在跟踪 .obsidian。请在笔记库根目录运行 git rm -r --cached -- .obsidian 后重新上传。')
-    }
+    stage = '取消跟踪 .obsidian'
+    await git('rm', '-r', '--cached', '--ignore-unmatch', '--', '.obsidian')
 
     stage = '暂存'
     await git('add', '-A', '--', '.')
